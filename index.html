@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Oracle - Custom Magic 8-Ball</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #06060c;
+            --panel-bg: rgba(10, 11, 26, 0.75);
+            --border-glow: rgba(0, 242, 255, 0.2);
+            --neon-cyan: #00f2ff;
+            --neon-purple: #b026ff;
+            --neon-pink: #ff007f;
+            --text-color: #f0f0f8;
+            --text-muted: #8a8ca8;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-family: 'Outfit', sans-serif;
+            --font-display: 'Syncopate', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+        }
+
+        /* Ambient Space Background */
+        #space-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* Glowing Nebulae */
+        .nebula {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.18;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .nebula-1 {
+            top: 10%;
+            left: -10%;
+            width: 45vw;
+            height: 45vw;
+            background: radial-gradient(circle, var(--neon-purple), transparent 70%);
+            animation: float-nebula-1 30s infinite alternate ease-in-out;
+        }
+
+        .nebula-2 {
+            bottom: -5%;
+            right: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, var(--neon-cyan), transparent 70%);
+            animation: float-nebula-2 35s infinite alternate ease-in-out;
+        }
+
+        @keyframes float-nebula-1 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(8%, 10%) scale(1.15); }
+        }
+
+        @keyframes float-nebula-2 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-8%, -10%) scale(1.1); }
+        }
+
+        /* Top Banner for Shared URL States */
+        .shared-banner {
+            width: 100%;
+            background: linear-gradient(90deg, rgba(176, 38, 255, 0.2), rgba(0, 242, 255, 0.2));
+            border-bottom: 1px solid rgba(0, 242, 255, 0.3);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            animation: slideDown 0.5s ease-out;
+            font-weight: 500;
+        }
+
+        .shared-banner button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: var(--font-family);
+            transition: all 0.2s ease;
+        }
+
+        .shared-banner button:hover {
+            background: var(--neon-cyan);
+            color: #06060c;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 8px var(--neon-cyan);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* App Container */
+        .app-container {
+            width: 100%;
+            max-width: 680px;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .logo-title h1 {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #fff 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+
+        .logo-title p {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Buttons Styling */
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-color);
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-family);
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(8px);
+        }
+
+        .icon-btn:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.25);
+            background: rgba(0, 242, 255, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn svg {
+            transition: transform 0.4s ease;
+        }
+
+        .icon-btn:hover svg {
+            transform: rotate(45deg);
+        }
+
+        /* Main Workspace */
+        main {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Question Section */
+        .question-section {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            z-index: 2;
+        }
+
+        .question-section input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 15px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .question-section input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .question-section input:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2), inset 0 0 5px rgba(0, 242, 255, 0.1);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .question-section button {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #030408;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            padding: 0 24px;
+            cursor: pointer;
+            font-family: var(--font-family);
+            font-size: 15px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0, 242, 255, 0.3);
+        }
+
+        .question-section button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 255, 0.5), 0 0 10px rgba(176, 38, 255, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .question-section button:active {
+            transform: translateY(1px);
+        }
+
+        /* 3D Magic 8-Ball Styles */
+        .ball-container {
+            perspective: 1000px;
+            width: 330px;
+            height: 330px;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            margin: 15px auto 25px;
+            z-index: 2;
+        }
+
+        .ball-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .ball-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* Floating Floor Shadow/Reflection */
+        .ball-container::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 10%;
+            width: 80%;
+            height: 20px;
+            background: radial-gradient(ellipse at center, rgba(0, 242, 255, 0.2), transparent 70%);
+            border-radius: 50%;
+            filter: blur(5px);
+            transition: all 0.8s ease;
+            pointer-events: none;
+        }
+
+        .ball-container:hover::before {
+            transform: scale(0.9);
+            opacity: 0.35;
+        }
+
+        /* Sphere Sides */
+        .ball-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.8),
+                inset 0 -20px 40px rgba(0, 0, 0, 0.95),
+                inset 0 15px 30px rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: box-shadow 0.5s ease;
+        }
+
+        /* Front Face (8 logo) */
+        .ball-front {
+            background: radial-gradient(circle at 35% 35%, #2c2d3f 0%, #0c0d16 55%, #020306 100%);
+            transform: rotateY(0deg);
+        }
+
+        .ball-front::after {
+            content: '';
+            position: absolute;
+            top: 6%;
+            left: 18%;
+            width: 35%;
+            height: 20%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+            border-radius: 50%;
+            transform: rotate(-15deg);
+            pointer-events: none;
+        }
+
+        .number-eight-bg {
+            width: 125px;
+            height: 125px;
+            background: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 
+                inset 0 6px 15px rgba(0, 0, 0, 0.4), 
+                0 8px 16px rgba(0, 0, 0, 0.4),
+                0 0 20px rgba(255,255,255,0.05);
+        }
+
+        .number-eight {
+            font-size: 85px;
+            font-weight: 800;
+            color: #090a10;
+            font-family: var(--font-family);
+            line-height: 1;
+            user-select: none;
+        }
+
+        /* Back Face (Window/Viewport) */
+        .ball-back {
+            background: radial-gradient(circle at 35% 35%, #1b1d2e 0%, #080911 55%, #010204 100%);
+            transform: rotateY(180deg);
+        }
+
+        .viewport {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #0e143c 0%, #020412 100%);
+            border: 6px solid #14172a;
+            box-shadow: 
+                inset 0 0 30px rgba(0, 242, 255, 0.6), 
+                0 0 20px rgba(0, 242, 255, 0.25),
+                inset 0 10px 20px rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Darkening liquid grid overlay */
+        .viewport::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 30%, rgba(0, 242, 255, 0.05) 70%, rgba(2, 4, 18, 0.95) 100%);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* Cosmic Mist/Smoke overlays */
+        .mist-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: hidden;
+            border-radius: 50%;
+        }
+
+        .mist-cloud {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(16px);
+            opacity: 0;
+            mix-blend-mode: screen;
+            transition: transform 2s cubic-bezier(0.1, 0.8, 0.3, 1), opacity 1.8s ease;
+        }
+
+        .cloud-1 {
+            width: 110px;
+            height: 110px;
+            top: 10%;
+            left: 10%;
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.6) 0%, transparent 70%);
+        }
+
+        .cloud-2 {
+            width: 130px;
+            height: 130px;
+            bottom: 5%;
+            right: 10%;
+            background: radial-gradient(circle, rgba(176, 38, 255, 0.5) 0%, transparent 70%);
+        }
+
+        .cloud-3 {
+            width: 100px;
+            height: 100px;
+            top: 30%;
+            right: 20%;
+            background: radial-gradient(circle, rgba(255, 0, 127, 0.4) 0%, transparent 70%);
+        }
+
+        /* Swirling / Dense Mist State */
+        .mist-overlay.dense .mist-cloud {
+            opacity: 0.85;
+            transform: scale(1.3) translate(0, 0) rotate(45deg);
+        }
+
+        /* Dissipating Mist State */
+        .mist-overlay.dissipate .cloud-1 {
+            opacity: 0.12;
+            transform: scale(2.2) translate(-35px, -25px) rotate(120deg);
+        }
+
+        .mist-overlay.dissipate .cloud-2 {
+            opacity: 0.08;
+            transform: scale(2.5) translate(45px, 35px) rotate(-90deg);
+        }
+
+        .mist-overlay.dissipate .cloud-3 {
+            opacity: 0.12;
+            transform: scale(2.2) translate(15px, -45px) rotate(180deg);
+        }
+
+        /* Fortune text floating inside circular viewport */
+        .fortune-text {
+            position: relative;
+            z-index: 10;
+            width: 136px;
+            height: 136px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e5faff;
+            text-shadow: 
+                0 0 6px rgba(0, 242, 255, 0.9), 
+                0 0 15px rgba(0, 242, 255, 0.55),
+                0 0 30px rgba(176, 38, 255, 0.35);
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            font-family: var(--font-family);
+            line-height: 1.35;
+            pointer-events: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            
+            /* Initial state before reveal (unfocused, scaled down, hidden) */
+            opacity: 0;
+            filter: blur(15px);
+            transform: scale(0.85);
+            transition: opacity 1.5s ease-out, filter 1.5s ease-out, transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .fortune-text.reveal {
+            opacity: 1;
+            filter: blur(0px);
+            transform: scale(1);
+            animation: text-drift 6s ease-in-out infinite alternate;
+        }
+
+        @keyframes text-drift {
+            0% { transform: translateY(0px) scale(1) rotate(0deg); }
+            50% { transform: translateY(-4px) scale(1.02) rotate(1deg); }
+            100% { transform: translateY(2px) scale(0.98) rotate(-1deg); }
+        }
+
+        /* Shaking Animation */
+        @keyframes shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-8px, -5px) rotate(-3deg) scale(0.98); }
+            20% { transform: translate(7px, 8px) rotate(4deg); }
+            30% { transform: translate(-10px, 3px) rotate(-5deg) scale(1.02); }
+            40% { transform: translate(8px, -7px) rotate(3deg); }
+            50% { transform: translate(-6px, 5px) rotate(-4deg) scale(0.97); }
+            60% { transform: translate(9px, 8px) rotate(4deg); }
+            70% { transform: translate(-7px, -4px) rotate(-3deg) scale(1.03); }
+            80% { transform: translate(5px, 6px) rotate(2deg); }
+            90% { transform: translate(-3px, 3px) rotate(-1deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .shaking {
+            animation: shake 0.9s ease-in-out;
+        }
+
+        /* Instruction box */
+        .instruction-box {
+            text-align: center;
+            margin-bottom: 30px;
+            z-index: 2;
+            min-height: 24px;
+        }
+
+        .instruction-box p {
+            font-size: 14px;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        .instruction-box p.pulse {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.4);
+            animation: textPulse 1s infinite alternate;
+        }
+
+        @keyframes textPulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        /* Log / History Section */
+        .history-section {
+            width: 100%;
+            background: var(--panel-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            z-index: 2;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: border-color 0.3s ease;
+        }
+
+        .history-section:hover {
+            border-color: rgba(0, 242, 255, 0.1);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-header h3 {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--neon-purple);
+            font-family: var(--font-display);
+        }
+
+        .clear-history-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: color 0.2s ease;
+        }
+
+        .clear-history-btn:hover {
+            color: var(--neon-pink);
+        }
+
+        #history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Custom scrollbar for history and settings list */
+        #history-list::-webkit-scrollbar,
+        .choices-container::-webkit-scrollbar {
+            width: 5px;
+        }
+        #history-list::-webkit-scrollbar-track,
+        .choices-container::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.01);
+            border-radius: 10px;
+        }
+        #history-list::-webkit-scrollbar-thumb,
+        .choices-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        #history-list::-webkit-scrollbar-thumb:hover,
+        .choices-container::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-cyan);
+        }
+
+        .history-item {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            border-left: 3px solid var(--neon-cyan);
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .history-item.has-question {
+            border-left-color: var(--neon-purple);
+        }
+
+        .history-item-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .history-q {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .history-a {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .history-time {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.25);
+            white-space: nowrap;
+        }
+
+        .empty-history {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 15px 0;
+            font-style: italic;
+        }
+
+        /* Settings Drawer Panel */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -450px; /* Hidden initially */
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            background: rgba(8, 9, 20, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-left: 1px solid rgba(0, 242, 255, 0.15);
+            box-shadow: -10px 0 40px rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settings-header h2 {
+            font-family: var(--font-display);
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.2);
+        }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 28px;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: var(--neon-pink);
+        }
+
+        .settings-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .settings-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .settings-group label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .settings-group select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .settings-group select:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        /* Choice inputs list */
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 280px;
+            overflow-y: auto;
+            padding-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .choice-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .choice-row input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .choice-row input:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .row-btn {
+            background: rgba(255, 75, 75, 0.08);
+            border: 1px solid rgba(255, 75, 75, 0.2);
+            color: #ff4b4b;
+            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .row-btn:hover {
+            background: #ff4b4b;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(255, 75, 75, 0.4);
+        }
+
+        .row-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            background: rgba(255, 255, 255, 0.02);
+            border-color: var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        /* Action Buttons */
+        .action-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-family: var(--font-family);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #030408;
+            box-shadow: 0 4px 12px rgba(0, 242, 255, 0.2);
+        }
+
+        .action-btn.primary:hover {
+            box-shadow: 0 4px 18px rgba(0, 242, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .action-btn.secondary {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+        }
+
+        .action-btn.secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .action-btn.danger {
+            background: rgba(255, 75, 75, 0.1);
+            border: 1px solid rgba(255, 75, 75, 0.2);
+            color: #ff4b4b;
+        }
+
+        .action-btn.danger:hover {
+            background: rgba(255, 75, 75, 0.2);
+            border-color: #ff4b4b;
+        }
+
+        .settings-footer {
+            padding: 24px;
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 12px;
+        }
+
+        .settings-footer .action-btn {
+            flex: 1;
+        }
+
+        /* Share URL input grouping */
+        .share-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .share-input-group input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-muted);
+            font-family: var(--font-family);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .icon-only-btn {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dark Overlay when settings open */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(3px);
+            z-index: 99;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Toast Message Notifications */
+        #toast-container {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: rgba(13, 14, 30, 0.9);
+            border: 1px solid var(--neon-cyan);
+            border-left: 4px solid var(--neon-cyan);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5), 0 0 10px rgba(0, 242, 255, 0.15);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideInLeft 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(8px);
+        }
+
+        .toast.success {
+            border-color: var(--neon-cyan);
+            border-left-color: var(--neon-cyan);
+        }
+
+        .toast.error {
+            border-color: var(--neon-pink);
+            border-left-color: var(--neon-pink);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 0, 127, 0.15);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .app-container {
+                padding: 16px 12px;
+            }
+
+            .logo-title h1 {
+                font-size: 16px;
+            }
+
+            .ball-container {
+                width: 290px;
+                height: 290px;
+            }
+
+            .viewport {
+                width: 140px;
+                height: 140px;
+            }
+
+            .triangle-container {
+                width: 100px;
+                height: 90px;
+            }
+
+            .fortune-text {
+                width: 66px;
+                font-size: 9px;
+                padding-top: 15px;
+            }
+
+            .settings-panel {
+                max-width: 100%;
+                right: -100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Twinkling stars drawing surface -->
+    <canvas id="space-canvas"></canvas>
+    
+    <!-- Visual Nebulae -->
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    
+    <!-- Notifications -->
+    <div id="toast-container"></div>
+    
+    <div class="app-container">
+        <!-- Shared State Notification -->
+        <div id="shared-banner" class="shared-banner hidden">
+            <span>🔮 Operating on a shared Cosmic Oracle config!</span>
+            <button id="reset-shared-btn">Reset to Saved Choices</button>
+        </div>
+
+        <header>
+            <div class="logo-title">
+                <h1>COSMIC ORACLE</h1>
+                <p>Quantum Prediction Fabric</p>
+            </div>
+            <button id="settings-toggle-btn" class="icon-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Customize</span>
+            </button>
+        </header>
+        
+        <main>
+            <!-- Question Box -->
+            <div class="question-section">
+                <input type="text" id="question-input" placeholder="Whisper your question to the stars..." autocomplete="off">
+                <button id="ask-btn">Ask Oracle</button>
+            </div>
+            
+            <!-- Magic 8-Ball Card Flip Wrapper -->
+            <div class="ball-container" id="ball-trigger">
+                <div class="ball-inner" id="ball-inner">
+                    <!-- FRONT: Logo -->
+                    <div class="ball-face ball-front">
+                        <div class="number-eight-bg">
+                            <div class="number-eight">8</div>
+                        </div>
+                    </div>
+                    <!-- BACK: Window -->
+                    <div class="ball-face ball-back">
+                        <div class="viewport">
+                            <!-- Cosmic Mist/Smoke overlays -->
+                            <div class="mist-overlay" id="mist-overlay">
+                                <div class="mist-cloud cloud-1"></div>
+                                <div class="mist-cloud cloud-2"></div>
+                                <div class="mist-cloud cloud-3"></div>
+                            </div>
+                            <div class="fortune-text" id="fortune-text">FOCUS YOUR MIND</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="instruction-box">
+                <p id="instruction-text">Concentrate on your query, then tap the sphere to roll.</p>
+            </div>
+            
+            <!-- Quantum Log (History) -->
+            <div class="history-section">
+                <div class="history-header">
+                    <h3>Quantum Log</h3>
+                    <button class="clear-history-btn" id="clear-history-btn">Clear logs</button>
+                </div>
+                <ul id="history-list">
+                    <li class="empty-history">No cosmic signals recorded...</li>
+                </ul>
+            </div>
+        </main>
+        
+        <!-- Settings Panel Drawer -->
+        <div id="settings-panel" class="settings-panel">
+            <div class="settings-header">
+                <h2>Cosmic Customizer</h2>
+                <button id="settings-close-btn" class="close-btn">&times;</button>
+            </div>
+            
+            <div class="settings-content">
+                <!-- Preset select -->
+                <div class="settings-group">
+                    <label for="preset-select">🔮 Load Universe Preset</label>
+                    <select id="preset-select">
+                        <option value="classic">Classic Oracle (15 choices)</option>
+                        <option value="binary">Binary Matrix (Yes / No)</option>
+                        <option value="dev">Developer Debugger (10 choices)</option>
+                        <option value="dinner">Dinner Decider (8 choices)</option>
+                        <option value="custom" selected>Custom Configuration</option>
+                    </select>
+                </div>
+                
+                <!-- Choices manager -->
+                <div class="settings-group">
+                    <label>✨ Rotating Realities <span id="choice-count">(8)</span></label>
+                    <div class="choices-container" id="choices-container">
+                        <!-- Filled dynamically by JavaScript -->
+                    </div>
+                    <button id="add-choice-btn" class="action-btn secondary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add Another Option
+                    </button>
+                </div>
+                
+                <!-- Link builder -->
+                <div class="settings-group" style="margin-top: auto;">
+                    <label>🔗 Share this Oracle Config</label>
+                    <div class="share-input-group">
+                        <input type="text" id="share-url-input" readonly placeholder="Apply settings to build share link...">
+                        <button id="copy-share-btn" class="action-btn secondary icon-only-btn" title="Copy URL to Clipboard">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-footer">
+                <button id="reset-default-btn" class="action-btn danger">Reset Defaults</button>
+                <button id="save-settings-btn" class="action-btn primary">Apply & Save</button>
+            </div>
+        </div>
+        
+        <!-- Background click shield for drawer -->
+        <div id="overlay" class="overlay"></div>
+    </div>
+
+    <script>
+        // Preset Lists Configuration
+        const PRESETS = {
+            classic: [
+                "Yes, absolutely",
+                "Reply hazy, try again",
+                "Without a doubt",
+                "Sources say no",
+                "As I see it, yes",
+                "Cannot predict now",
+                "Don't count on it",
+                "Outlook good",
+                "Concentrate and ask again",
+                "Very doubtful",
+                "It is certain",
+                "Most likely",
+                "My reply is no",
+                "Outlook not so good",
+                "Signs point to yes"
+            ],
+            binary: [
+                "YES",
+                "NO"
+            ],
+            dev: [
+                "Did you restart?",
+                "Read the documentation",
+                "It's a compiler bug",
+                "Check Stack Overflow",
+                "Works on my machine",
+                "Try a console.log",
+                "Clear your cache",
+                "It's a feature, not a bug",
+                "Write a test first",
+                "Maybe refactor it"
+            ],
+            dinner: [
+                "Pizza Time 🍕",
+                "Tacos! 🌮",
+                "Sushi 🍣",
+                "Burgers 🍔",
+                "Cook at home 🍳",
+                "Healthy Salad 🥗",
+                "Pasta Night 🍝",
+                "Thai Food 🍜"
+            ]
+        };
+
+        // State variables
+        let activeChoices = [];
+        let currentPreset = 'classic';
+        let isAnimating = false;
+        let isSharedMode = false;
+        let shareableChoices = [];
+
+        // DOM elements
+        const ballTrigger = document.getElementById('ball-trigger');
+        const ballInner = document.getElementById('ball-inner');
+        const mistOverlay = document.getElementById('mist-overlay');
+        const fortuneText = document.getElementById('fortune-text');
+        const instructionText = document.getElementById('instruction-text');
+        
+        const questionInput = document.getElementById('question-input');
+        const askBtn = document.getElementById('ask-btn');
+        
+        const settingsToggleBtn = document.getElementById('settings-toggle-btn');
+        const settingsPanel = document.getElementById('settings-panel');
+        const settingsCloseBtn = document.getElementById('settings-close-btn');
+        const overlay = document.getElementById('overlay');
+        
+        const presetSelect = document.getElementById('preset-select');
+        const choicesContainer = document.getElementById('choices-container');
+        const choiceCount = document.getElementById('choice-count');
+        const addChoiceBtn = document.getElementById('add-choice-btn');
+        
+        const resetDefaultBtn = document.getElementById('reset-default-btn');
+        const saveSettingsBtn = document.getElementById('save-settings-btn');
+        const shareUrlInput = document.getElementById('share-url-input');
+        const copyShareBtn = document.getElementById('copy-share-btn');
+        
+        const sharedBanner = document.getElementById('shared-banner');
+        const resetSharedBtn = document.getElementById('reset-shared-btn');
+        
+        const historyList = document.getElementById('history-list');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        
+        const spaceCanvas = document.getElementById('space-canvas');
+
+        // Starfield Canvas Background Animation
+        let stars = [];
+        function initStars() {
+            spaceCanvas.width = window.innerWidth;
+            spaceCanvas.height = window.innerHeight;
+            stars = [];
+            const starCount = Math.floor((spaceCanvas.width * spaceCanvas.height) / 8000);
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * spaceCanvas.width,
+                    y: Math.random() * spaceCanvas.height,
+                    radius: Math.random() * 1.5,
+                    alpha: Math.random(),
+                    speed: 0.008 + Math.random() * 0.015,
+                    glow: Math.random() > 0.82
+                });
+            }
+        }
+
+        function animateStars() {
+            const ctx = spaceCanvas.getContext('2d');
+            ctx.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+            
+            stars.forEach(star => {
+                star.alpha += star.speed;
+                if (star.alpha > 1 || star.alpha < 0.05) {
+                    star.speed = -star.speed;
+                }
+                
+                ctx.save();
+                ctx.globalAlpha = Math.max(0.05, Math.min(1, star.alpha));
+                ctx.fillStyle = '#ffffff';
+                if (star.glow) {
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = '#00f2ff';
+                    ctx.fillStyle = '#d4f8ff';
+                }
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+            requestAnimationFrame(animateStars);
+        }
+
+        // URL Sharing Encoding & Decoding
+        function encodeChoices(choices) {
+            try {
+                // Unicode-safe Base64 encode
+                const jsonStr = JSON.stringify(choices);
+                return btoa(unescape(encodeURIComponent(jsonStr)));
+            } catch (e) {
+                console.error("Encoding error", e);
+                return "";
+            }
+        }
+
+        function decodeChoices(base64Str) {
+            try {
+                const jsonStr = decodeURIComponent(escape(atob(base64Str)));
+                const parsed = JSON.parse(jsonStr);
+                if (Array.isArray(parsed) && parsed.length >= 2) {
+                    return parsed;
+                }
+            } catch (e) {
+                console.error("Decoding error", e);
+            }
+            return null;
+        }
+
+        // Initialize state
+        function initApp() {
+            // Stars
+            window.addEventListener('resize', initStars);
+            initStars();
+            animateStars();
+
+            // Load choices from URL parameters if available
+            const urlParams = new URLSearchParams(window.location.search);
+            const choicesParam = urlParams.get('choices');
+
+            if (choicesParam) {
+                const decoded = decodeChoices(choicesParam);
+                if (decoded) {
+                    activeChoices = decoded;
+                    isSharedMode = true;
+                    currentPreset = 'custom';
+                    sharedBanner.classList.remove('hidden');
+                    showToast("Loaded choices shared via link!", "success");
+                }
+            }
+
+            // Fallback to LocalStorage if not in shared mode
+            if (!isSharedMode) {
+                const savedChoices = localStorage.getItem('cosmic_oracle_choices');
+                const savedPreset = localStorage.getItem('cosmic_oracle_preset');
+                
+                if (savedChoices) {
+                    try {
+                        activeChoices = JSON.parse(savedChoices);
+                        currentPreset = savedPreset || 'custom';
+                    } catch (e) {
+                        activeChoices = [...PRESETS.classic];
+                        currentPreset = 'classic';
+                    }
+                } else {
+                    activeChoices = [...PRESETS.classic];
+                    currentPreset = 'classic';
+                }
+            }
+
+            // Sync Settings Panel UI
+            presetSelect.value = currentPreset;
+            renderChoicesInputs();
+            updateShareLink();
+            loadHistory();
+        }
+
+        // Toast Helper
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            // Auto remove
+            setTimeout(() => {
+                toast.style.animation = "slideInLeft 0.3s ease reverse";
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        // Render input text fields in customizer panel
+        function renderChoicesInputs() {
+            choicesContainer.innerHTML = '';
+            
+            activeChoices.forEach((choice, index) => {
+                const row = document.createElement('div');
+                row.className = 'choice-row';
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = choice;
+                input.placeholder = `Option ${index + 1}`;
+                input.maxLength = 50;
+                input.addEventListener('input', (e) => {
+                    activeChoices[index] = e.target.value;
+                    presetSelect.value = 'custom';
+                    currentPreset = 'custom';
+                    updateShareLink();
+                });
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'row-btn';
+                deleteBtn.disabled = activeChoices.length <= 2;
+                deleteBtn.innerHTML = `
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                `;
+                deleteBtn.addEventListener('click', () => {
+                    if (activeChoices.length > 2) {
+                        activeChoices.splice(index, 1);
+                        presetSelect.value = 'custom';
+                        currentPreset = 'custom';
+                        renderChoicesInputs();
+                        updateShareLink();
+                    }
+                });
+
+                row.appendChild(input);
+                row.appendChild(deleteBtn);
+                choicesContainer.appendChild(row);
+            });
+
+            choiceCount.textContent = `(${activeChoices.length})`;
+        }
+
+        // Preset selection changes
+        presetSelect.addEventListener('change', (e) => {
+            const presetVal = e.target.value;
+            if (presetVal !== 'custom' && PRESETS[presetVal]) {
+                activeChoices = [...PRESETS[presetVal]];
+                currentPreset = presetVal;
+                renderChoicesInputs();
+                updateShareLink();
+            }
+        });
+
+        // Add choices dynamically
+        addChoiceBtn.addEventListener('click', () => {
+            activeChoices.push("");
+            presetSelect.value = 'custom';
+            currentPreset = 'custom';
+            renderChoicesInputs();
+            
+            // Scroll to bottom of choices
+            setTimeout(() => {
+                choicesContainer.scrollTop = choicesContainer.scrollHeight;
+                // Focus on the new input
+                const inputs = choicesContainer.querySelectorAll('input');
+                if (inputs.length > 0) {
+                    inputs[inputs.length - 1].focus();
+                }
+            }, 50);
+        });
+
+        // Generate and update share URL
+        function updateShareLink() {
+            // Only generate share links for valid configurations (non-empty)
+            const cleanChoices = activeChoices.map(c => c.trim()).filter(c => c !== "");
+            if (cleanChoices.length < 2) {
+                shareUrlInput.value = "";
+                return;
+            }
+            const encoded = encodeChoices(cleanChoices);
+            const baseUrl = window.location.href.split('?')[0];
+            shareUrlInput.value = `${baseUrl}?choices=${encoded}`;
+        }
+
+        // Copy Share Link
+        copyShareBtn.addEventListener('click', () => {
+            const cleanChoices = activeChoices.map(c => c.trim()).filter(c => c !== "");
+            if (cleanChoices.length < 2) {
+                showToast("Please provide at least 2 non-empty choices.", "error");
+                return;
+            }
+            
+            updateShareLink();
+            shareUrlInput.select();
+            
+            try {
+                navigator.clipboard.writeText(shareUrlInput.value)
+                    .then(() => {
+                        showToast("Oracle URL copied! Share it with friends.", "success");
+                    })
+                    .catch(() => {
+                        // Fallback
+                        document.execCommand('copy');
+                        showToast("Oracle URL copied! Share it with friends.", "success");
+                    });
+            } catch (err) {
+                showToast("Failed to copy link automatically.", "error");
+            }
+        });
+
+        // Save Custom Configuration
+        saveSettingsBtn.addEventListener('click', () => {
+            // Validation
+            const cleanChoices = activeChoices.map(c => c.trim()).filter(c => c !== "");
+            
+            if (cleanChoices.length < 2) {
+                showToast("You need at least 2 valid options to roll!", "error");
+                return;
+            }
+
+            activeChoices = cleanChoices;
+            currentPreset = presetSelect.value;
+
+            // Save to localStorage (unless operating in a static share link and wanting to decouple)
+            localStorage.setItem('cosmic_oracle_choices', JSON.stringify(activeChoices));
+            localStorage.setItem('cosmic_oracle_preset', currentPreset);
+
+            showToast("Oracle settings applied successfully!", "success");
+            closeDrawer();
+            
+            // If we customized, but were on a shared link, we hide the banner
+            // because we've now adopted this as our custom active set.
+            if (isSharedMode) {
+                isSharedMode = false;
+                sharedBanner.classList.add('hidden');
+                // Remove query parameter from URL without reloading
+                const newUrl = window.location.href.split('?')[0];
+                window.history.pushState({path: newUrl}, '', newUrl);
+            }
+        });
+
+        // Reset Settings to Defaults
+        resetDefaultBtn.addEventListener('click', () => {
+            activeChoices = [...PRESETS.classic];
+            currentPreset = 'classic';
+            presetSelect.value = 'classic';
+            renderChoicesInputs();
+            updateShareLink();
+            showToast("Restored classic config (Not yet saved. Click Apply to save).", "success");
+        });
+
+        // Reset Shared banner
+        resetSharedBtn.addEventListener('click', () => {
+            const newUrl = window.location.href.split('?')[0];
+            window.location.href = newUrl;
+        });
+
+        // Open settings Drawer
+        settingsToggleBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('open');
+            overlay.classList.add('visible');
+        });
+
+        // Close Settings Drawer
+        function closeDrawer() {
+            settingsPanel.classList.remove('open');
+            overlay.classList.remove('visible');
+            
+            // Re-sync with actual active states when canceled
+            const urlParams = new URLSearchParams(window.location.search);
+            const choicesParam = urlParams.get('choices');
+            
+            if (choicesParam && isSharedMode) {
+                const decoded = decodeChoices(choicesParam);
+                if (decoded) activeChoices = decoded;
+            } else {
+                const savedChoices = localStorage.getItem('cosmic_oracle_choices');
+                if (savedChoices) {
+                    try {
+                        activeChoices = JSON.parse(savedChoices);
+                    } catch(e) {}
+                }
+            }
+            presetSelect.value = currentPreset;
+            renderChoicesInputs();
+        }
+
+        settingsCloseBtn.addEventListener('click', closeDrawer);
+        overlay.addEventListener('click', closeDrawer);
+
+        // Adjust font sizes dynamically to fit inside the viewport
+        function setFortuneText(text) {
+            fortuneText.textContent = text;
+            const len = text.length;
+            if (len > 35) {
+                fortuneText.style.fontSize = '9.5px';
+            } else if (len > 22) {
+                fortuneText.style.fontSize = '11.5px';
+            } else if (len > 14) {
+                fortuneText.style.fontSize = '13.5px';
+            } else {
+                fortuneText.style.fontSize = '16px';
+            }
+        }
+
+        // Shaking & Flipping Sequence logic
+        function rollOracle() {
+            if (isAnimating) return;
+            
+            const cleanChoices = activeChoices.filter(c => c.trim() !== "");
+            if (cleanChoices.length < 2) {
+                showToast("Ensure you have configured at least 2 choices in Customize panel.", "error");
+                openDrawer();
+                return;
+            }
+
+            isAnimating = true;
+            const questionText = questionInput.value.trim();
+
+            const isFlipped = ballInner.classList.contains('flipped');
+            const flipBackDelay = isFlipped ? 600 : 0;
+
+            // 1. If currently showing an answer, flip back to front first, and dense up the mist
+            if (isFlipped) {
+                ballInner.classList.remove('flipped');
+                fortuneText.classList.remove('reveal');
+                mistOverlay.classList.remove('dissipate');
+                mistOverlay.classList.add('dense');
+            } else {
+                mistOverlay.classList.remove('dissipate');
+                mistOverlay.classList.add('dense');
+            }
+
+            // 2. Perform the shake and load the result
+            setTimeout(() => {
+                ballTrigger.classList.add('shaking');
+                instructionText.textContent = "Consulting quantum matrix...";
+                instructionText.classList.add('pulse');
+
+                // Pick random answer
+                const rollIndex = Math.floor(Math.random() * cleanChoices.length);
+                const answer = cleanChoices[rollIndex];
+
+                // 3. Complete shake, flip, and reveal text from smoke
+                setTimeout(() => {
+                    ballTrigger.classList.remove('shaking');
+                    setFortuneText(answer);
+                    
+                    // Log to history and local storage
+                    addHistoryItem(questionText, answer);
+
+                    // Flip over to reveal answer
+                    ballInner.classList.add('flipped');
+
+                    // Fade in the text and dissipate mist slightly after flip begins
+                    setTimeout(() => {
+                        mistOverlay.classList.remove('dense');
+                        mistOverlay.classList.add('dissipate');
+                        fortuneText.classList.add('reveal');
+                        
+                        instructionText.textContent = questionText ? `Answers to: "${questionText}"` : "The cosmos has spoken.";
+                        instructionText.classList.remove('pulse');
+                        questionInput.value = ''; // Reset question input
+                        isAnimating = false;
+                    }, 350);
+
+                }, 900); // Shaking animation duration
+
+            }, flipBackDelay);
+        }
+
+        // Roll trigger events
+        ballTrigger.addEventListener('click', () => {
+            rollOracle();
+        });
+
+        askBtn.addEventListener('click', () => {
+            rollOracle();
+        });
+
+        questionInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                rollOracle();
+            }
+        });
+
+        // History Log Logic
+        function addHistoryItem(question, answer) {
+            let history = [];
+            const savedHistory = localStorage.getItem('cosmic_oracle_history');
+            
+            if (savedHistory) {
+                try { history = JSON.parse(savedHistory); } catch (e) {}
+            }
+
+            const item = {
+                id: Date.now(),
+                question: question,
+                answer: answer,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            };
+
+            history.unshift(item);
+            
+            // Limit history to 20 entries
+            if (history.length > 20) {
+                history.pop();
+            }
+
+            localStorage.setItem('cosmic_oracle_history', JSON.stringify(history));
+            renderHistory(history);
+        }
+
+        function loadHistory() {
+            let history = [];
+            const savedHistory = localStorage.getItem('cosmic_oracle_history');
+            if (savedHistory) {
+                try { history = JSON.parse(savedHistory); } catch (e) {}
+            }
+            renderHistory(history);
+        }
+
+        function renderHistory(history) {
+            historyList.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="empty-history">No cosmic signals recorded...</li>';
+                return;
+            }
+
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.className = `history-item ${item.question ? 'has-question' : ''}`;
+                
+                let contentHTML = `<div class="history-item-content">`;
+                if (item.question) {
+                    contentHTML += `<span class="history-q">Q: "${escapeHtml(item.question)}"</span>`;
+                }
+                contentHTML += `<span class="history-a">${escapeHtml(item.answer)}</span>`;
+                contentHTML += `</div>`;
+                contentHTML += `<span class="history-time">${item.time}</span>`;
+                
+                li.innerHTML = contentHTML;
+                historyList.appendChild(li);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem('cosmic_oracle_history');
+            renderHistory([]);
+            showToast("Quantum log cleared.", "success");
+        });
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        // Initialize App on load
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
